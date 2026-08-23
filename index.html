@@ -38,6 +38,19 @@
 
   a { color: inherit; }
 
+  ::selection {
+    background: var(--accent-cyan);
+    color: var(--bg-deep);
+  }
+
+  a:focus-visible,
+  .btn:focus-visible,
+  .platform-card a:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
   .bg-grid {
     position: fixed;
     inset: 0;
@@ -123,13 +136,16 @@
   }
 
   .hero .eyebrow {
-    font-family: 'Oxanium', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 4px;
-    text-transform: uppercase;
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--accent-cyan);
     margin-bottom: 20px;
+  }
+
+  .hero .eyebrow::before {
+    content: '$ ';
+    color: var(--text-tertiary);
   }
 
   .hero h1 {
@@ -175,6 +191,7 @@
     color: #061926;
   }
   .btn-primary:hover { background: #33ddff; transform: translateY(-1px); }
+  .btn-primary:active { background: #00a8cc; transform: translateY(0); }
 
   .btn-secondary {
     background: var(--bg-card);
@@ -182,6 +199,7 @@
     border: 1px solid var(--border);
   }
   .btn-secondary:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+  .btn-secondary:active { background: var(--bg-card-hover); }
 
   .platform-pills {
     display: flex;
@@ -213,13 +231,16 @@
   }
 
   .section-header h2 {
-    font-family: 'Oxanium', sans-serif;
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    color: var(--accent-cyan);
+    font-family: 'Fira Code', monospace;
+    font-weight: 500;
+    font-size: 22px;
+    color: var(--text-primary);
     margin-bottom: 10px;
+  }
+
+  .section-header h2::before {
+    content: '// ';
+    color: var(--text-tertiary);
   }
 
   .section-header p {
@@ -522,7 +543,7 @@
 </nav>
 
 <div id="top" class="hero">
-  <div class="eyebrow">Defense-in-depth file encryption</div>
+  <div class="eyebrow">defense-in-depth file encryption</div>
   <h1>FORTRESS CRYPT</h1>
   <p class="tagline">A 6-layer double-cascade encryption system with post-quantum key derivation, trap sequences, and duress protection — one interoperable file format across Python, iOS, and Android.</p>
   <div class="cta-row">
