@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy — Fortress Crypt for Android</title>
+<meta name="description" content="Fortress Crypt for Android collects no data. No accounts, no analytics, no ads, no network access.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 68'%3E%3Cpath d='M32 2 L58 14 L58 38 C58 52 46 60 32 66 C18 60 6 52 6 38 L6 14 Z' fill='none' stroke='%2300d4ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='33' r='5' fill='%2300d4ff'/%3E%3Crect x='29.5' y='37' width='5' height='11' rx='1.5' fill='%2300d4ff'/%3E%3C/svg%3E">
+<style>
+  /* System fonts only: this page makes no third-party requests. */
+  :root {
+    --bg: #0a0c10; --card: #12151c; --border: #1e2330;
+    --text: #e8eaf0; --muted: #8b93a3; --cyan: #00d4ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 36px 0 8px; color: var(--cyan); }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); }
+  .summary {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 22px; margin: 28px 0;
+  }
+  .summary ul { margin: 0; padding-left: 20px; }
+  a { color: var(--cyan); }
+  a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 3px; }
+  footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="muted"><a href="/">← Fortress Crypt</a></p>
+  <h1>Privacy Policy — Fortress Crypt for Android</h1>
+  <p class="muted">Effective December 12, 2026</p>
+
+  <div class="summary">
+    <ul>
+      <li>Fortress Crypt does not collect, store on any server, sell or share any personal data.</li>
+      <li>There are no accounts, analytics, advertising or crash reporting.</li>
+      <li>The app does not request the Internet permission, so it can't send anything off your device.</li>
+    </ul>
+  </div>
+
+  <p>This policy covers the Fortress Crypt app for Android (package <code>com.fortresscrypt.app</code>), published by The Lion's Kingdom IT Solutions, LLC ("we"). It doesn't cover the fortresscrypt.com or code.fortresscrypt.com websites.</p>
+
+  <h2>Information we collect</h2>
+  <p>None. The app has no network access and contains no third-party analytics, advertising or tracking code. We never receive your files, messages, passwords, keys or usage information.</p>
+
+  <h2>Data stored on your device</h2>
+  <p>Everything the app keeps stays in its private storage on your device:</p>
+  <ul>
+    <li><strong>Vault files and post-quantum keys</strong>, encrypted with keys protected by your master password.</li>
+    <li><strong>Settings</strong> such as the auto-lock delay and default security level. These contain no personal information.</li>
+    <li><strong>Temporary decrypted copies</strong> created when you open, share or save a file. They are kept in the app's cache and deleted when the vault locks, when you dismiss them, or the next time the app starts.</li>
+  </ul>
+  <p>The app opts out of Android cloud backup and device-to-device transfer, so this data is not copied to Google Drive or a new phone. Uninstalling the app, or using <em>Settings → Delete vault</em>, deletes it.</p>
+
+  <h2>Biometric unlock</h2>
+  <p>If you turn on biometric unlock, Android's own biometric prompt verifies your fingerprint or face. The app never receives biometric data. A successful check lets Android's secure key storage (Android Keystore) release a key that unlocks the vault on this device only.</p>
+
+  <h2>Permissions</h2>
+  <p>The only permission the app requests is <code>USE_BIOMETRIC</code>, for the optional biometric unlock. The app reads only the files you pick with the system file picker or share to it, and writes only to locations you choose.</p>
+
+  <h2>Sharing with other apps</h2>
+  <p>When you share an encrypted file or message, or open or share a decrypted file, you choose the receiving app. That app receives the file and handles it under its own privacy policy.</p>
+
+  <h2>Children</h2>
+  <p>The app is not directed at children. It collects no data from anyone, including children.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, we will update this page and its effective date. The policy's history is public in the project's source repository.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy: <a href="mailto:admin@fortresscrypt.com">admin@fortresscrypt.com</a></p>
+
+  <footer class="muted">
+    © 2026 The Lion's Kingdom IT Solutions, LLC · <a href="https://fortresscrypt.com">fortresscrypt.com</a> ·
+    <a href="https://github.com/swatts93/Fortress">Source code (AGPL-3.0)</a>
+  </footer>
+</main>
+</body>
+</html>

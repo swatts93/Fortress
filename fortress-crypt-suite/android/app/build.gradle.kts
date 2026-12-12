@@ -64,6 +64,18 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "3g"
+                it.jvmArgs("-XX:MaxDirectMemorySize=2g")
+                // Store screenshots are written here when set (see AppFlowTest).
+                System.getenv("FORTRESS_SCREENSHOTS")?.let { dir -> it.systemProperty("fortress.screenshots", dir) }
+            }
+        }
+    }
+
     // No vendor dependency-info block in the bundle: the app has no network access and
     // nothing to report, and it keeps the artifact reproducible.
     dependenciesInfo {
@@ -93,4 +105,12 @@ dependencies {
 
     // Native libargon2 (reference implementation); 16 KB page-aligned as Play requires.
     implementation("com.lambdapioneer.argon2kt:argon2kt:1.6.0")
+
+    // JVM UI tests: Robolectric renders the real Compose UI (also used for store screenshots).
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

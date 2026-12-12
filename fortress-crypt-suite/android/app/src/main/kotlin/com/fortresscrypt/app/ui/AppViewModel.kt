@@ -25,6 +25,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -115,7 +116,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Settings, mirrored as state so the UI recomposes.
     var defaultLevel by mutableStateOf(settings.defaultLevel.takeIf { it in levelsForNewFiles } ?: recommendedLevel); private set
-    var autoLockSeconds by mutableStateOf(settings.autoLockSeconds); private set
+    var autoLockSeconds by mutableIntStateOf(settings.autoLockSeconds); private set
     var blockScreenshots by mutableStateOf(settings.blockScreenshots); private set
     var duressPolicy by mutableStateOf(settings.duressPolicy); private set
     var biometricEnabled by mutableStateOf(bio.isEnabled); private set

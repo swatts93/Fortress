@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.1.0] — Android App Rewrite
+
+The Android app is rebuilt from scratch for Google Play (package
+`com.fortresscrypt.app`). The file format (v2) and the Python reference core
+are unchanged, and files move freely between the two.
+
+### Android
+
+- **New crypto core** (`android/core`), written in pure Kotlin. It implements format v2,
+  including the 2.0.4 audit fixes:
+  - FC-01: trap codes are enforced only after the header authenticates.
+  - FC-02: duress wipes the real data automatically only at
+    paranoid/fortress, and the user can override this.
+  - FC-03: no plaintext is released before the whole file verifies.
+- **Python cross-compatibility tests** run against the reference implementation in both directions:
+  files with traps and duress, trap-triggered destruction, post-quantum hybrid
+  files and `FORTRESS:` messages.
+- **Memory-safe key derivation.** Argon2id runs natively (argon2kt) and scrypt runs
+  in off-heap shared memory. Free memory is checked before every derivation,
+  and new files can use only the levels the phone has memory for.
+- **Vault.** Files are kept encrypted under a master password, with optional biometric
+  unlock. The biometric key lives in the Android Keystore, requires strong biometrics
+  and is invalidated when a new fingerprint or face is enrolled. Auto-lock is configurable.
+- **Files.** Encrypt and decrypt any file through the system file picker or share sheet,
+  and open `.fortress` attachments directly. Trap codes, a duress password with a
+  decoy file, and ML-KEM-1024 recipients are supported.
+- **Messages.** `FORTRESS:` text messages can be encrypted and decrypted.
+- **Keys.** ML-KEM-1024 key pairs can be generated, imported and exported.
+- **Privacy.** The app has no Internet permission. App data is excluded from cloud backup
+  and device transfer. Screenshots and the recents preview are blocked by default.
+- **Platform.** Targets Android 16 (API 36), with a minimum of Android 9 (API 28).
+- **Release pipeline.** GitHub Actions runs the tests on every change and builds the
+  signed Play bundle on demand from secrets in the `play-release` environment
+  (`android/RELEASING.md`). The Play listing text and graphics are in `android/play/`.
+- **Privacy policy.** An Android privacy policy page is published at `privacy.html`.
+
 ## [2.0.4] — Independent Audit: Header-Forgery and Plaintext-Leak Fixes
 
 An independent audit pass (see `AUDIT_FINDINGS.md`, FC-01 through FC-06) found

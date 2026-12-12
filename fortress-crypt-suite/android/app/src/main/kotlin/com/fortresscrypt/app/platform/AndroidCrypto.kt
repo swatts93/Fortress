@@ -35,6 +35,7 @@ import com.lambdapioneer.argon2kt.Argon2Exception
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import com.lambdapioneer.argon2kt.Argon2Version
+import androidx.annotation.VisibleForTesting
 import java.nio.ByteBuffer
 
 /**
@@ -47,7 +48,7 @@ class AndroidCrypto(private val context: Context) {
 
     private val argon2 by lazy { Argon2Kt() }
 
-    val platform: CryptoPlatform = CryptoPlatform(
+    val platform: CryptoPlatform = platformForTests ?: CryptoPlatform(
         argon2 = Argon2id { password, salt, t, m, p, outLen ->
             // Use our own direct buffers so the password copy handed to native code can be zeroed afterwards.
             val pw = ByteBuffer.allocateDirect(password.size).put(password)
@@ -112,10 +113,18 @@ class AndroidCrypto(private val context: Context) {
     fun recommendedLevel(): SecurityLevel =
         if (SecurityLevel.HIGH in levelsForNewFiles()) SecurityLevel.HIGH else SecurityLevel.STANDARD
 
-    private companion object {
-        const val HEADROOM = 96L * 1024 * 1024
+    companion object {
+        /**
+         * JVM tests (Robolectric) can't load libargon2's Android binaries, so they substitute the
+         * pure-Java platform here. Never set by the app.
+         */
+        @VisibleForTesting
+        @Volatile
+        var platformForTests: CryptoPlatform? = null
 
-        fun zero(buf: ByteBuffer) {
+        private const val HEADROOM = 96L * 1024 * 1024
+
+        private fun zero(buf: ByteBuffer) {
             val b = buf.duplicate()
             b.clear()
             while (b.hasRemaining()) b.put(0)

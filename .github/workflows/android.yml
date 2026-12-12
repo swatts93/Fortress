@@ -1,0 +1,165 @@
+name: Android
+
+# Every push/PR touching the Android app runs the tests and a debug build.
+# The signed Play Store bundle is built only on demand:
+#   Actions → Android → Run workflow → tick "Build the signed Play Store bundle".
+# Signing uses four secrets in the "play-release" environment (see fortress-crypt-suite/android/RELEASING.md);
+# the upload key itself never lives in the repository.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fortress-crypt-suite/android/**"
+      - "fortress-crypt-suite/core-python/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "fortress-crypt-suite/android/**"
+      - "fortress-crypt-suite/core-python/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Build the signed Play Store bundle (needs the upload-key secrets)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_PLATFORM: "platforms;android-37.2"
+
+jobs:
+  test:
+    name: Tests + debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: fortress-crypt-suite/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_PLATFORM" > /dev/null
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # Python reference implementation, for the cross-implementation tests.
+      # pqcrypto 1.0 changed its API; the reference needs the 0.4 series.
+      - name: Install Python reference implementation
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ../core-python "pqcrypto>=0.4,<1"
+
+      - name: Core tests (incl. Python interop)
+        run: FORTRESS_PYTHON="$(which python)" ./gradlew :core:test --console=plain
+
+      # Robolectric downloads its Android runtime (~200 MB) into ~/.m2 on first use.
+      - name: Cache Robolectric runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('fortress-crypt-suite/android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
+      - name: App UI test, lint, debug build
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
+
+      - name: Upload test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            fortress-crypt-suite/android/core/build/reports/
+            fortress-crypt-suite/android/app/build/reports/
+          retention-days: 7
+
+  release:
+    name: Signed Play Store bundle
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: test
+    # The upload-key secrets live in this environment, which RELEASING.md
+    # restricts to the main branch.
+    environment: play-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: fortress-crypt-suite/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_PLATFORM" > /dev/null
+
+      - name: Restore upload key
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_STORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is not set in the play-release environment. See fortress-crypt-suite/android/RELEASING.md."
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          umask 077
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+
+      - name: Build signed bundle
+        env:
+          FORTRESS_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
+          FORTRESS_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          FORTRESS_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          FORTRESS_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        # The run number only goes up, so each upload gets a higher versionCode than the last.
+        run: ./gradlew :app:bundleRelease -Pfortress.versionCode=${{ github.run_number }} --console=plain
+
+      - name: Verify signature and print the certificate fingerprint
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          # Warnings about a self-signed certificate are expected for an upload key.
+          out="$(jarsigner -verify "$AAB")"
+          grep -q "^jar verified" <<< "$out" || { echo "::error::Bundle signature did not verify"; exit 1; }
+          echo "Signature verified."
+          echo "Compare this with your upload key's SHA-256 fingerprint:"
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256:"
+
+      - name: Delete upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fortress-android-${{ github.run_number }}
+          path: |
+            fortress-crypt-suite/android/app/build/outputs/bundle/release/app-release.aab
+            fortress-crypt-suite/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+          if-no-files-found: error

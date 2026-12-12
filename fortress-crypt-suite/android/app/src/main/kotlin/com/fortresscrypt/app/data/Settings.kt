@@ -22,6 +22,7 @@
 package com.fortresscrypt.app.data
 
 import android.content.Context
+import androidx.core.content.edit
 import com.fortresscrypt.core.SecurityLevel
 
 /** What happens to the real data when a duress password opens a file (see FC-02). */
@@ -37,18 +38,18 @@ class Settings(context: Context, defaultLevel: SecurityLevel) {
 
     var defaultLevel: SecurityLevel =
         SecurityLevel.fromId(prefs.getString("level", null) ?: "") ?: defaultLevel
-        set(v) { field = v; prefs.edit().putString("level", v.id).apply() }
+        set(v) { field = v; prefs.edit { putString("level", v.id) } }
 
     /** Seconds in background before the vault locks; 0 = immediately. */
     var autoLockSeconds: Int = prefs.getInt("autolock", 60)
-        set(v) { field = v; prefs.edit().putInt("autolock", v).apply() }
+        set(v) { field = v; prefs.edit { putInt("autolock", v) } }
 
     var blockScreenshots: Boolean = prefs.getBoolean("secure", true)
-        set(v) { field = v; prefs.edit().putBoolean("secure", v).apply() }
+        set(v) { field = v; prefs.edit { putBoolean("secure", v) } }
 
     var duressPolicy: DuressPolicy =
         DuressPolicy.entries.firstOrNull { it.name == prefs.getString("duress", null) } ?: DuressPolicy.LEVEL_DEFAULT
-        set(v) { field = v; prefs.edit().putString("duress", v.name).apply() }
+        set(v) { field = v; prefs.edit { putString("duress", v.name) } }
 
-    fun clear() = prefs.edit().clear().apply()
+    fun clear() = prefs.edit { clear() }
 }

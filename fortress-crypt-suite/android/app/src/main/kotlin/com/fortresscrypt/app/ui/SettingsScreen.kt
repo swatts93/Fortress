@@ -23,7 +23,6 @@ package com.fortresscrypt.app.ui
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import com.fortresscrypt.app.data.DuressPolicy
 import com.fortresscrypt.app.data.StoredKey
@@ -368,5 +368,5 @@ private fun AboutPage(vm: AppViewModel) {
 }
 
 fun openUrl(context: Context, vm: AppViewModel, url: String) {
-    startExternal(context, vm, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+    startExternal(context, vm, Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
 }
