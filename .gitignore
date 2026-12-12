@@ -10,3 +10,7 @@ venv/
 .gradle/
 local.properties
 fortress-crypt-suite/branding/favicon/*.png
+.kotlin/
+*.keystore
+*.jks
+keystore.properties
