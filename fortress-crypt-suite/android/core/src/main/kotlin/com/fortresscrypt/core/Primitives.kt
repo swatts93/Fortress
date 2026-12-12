@@ -1,6 +1,6 @@
 //
 //  Fortress Crypt — 6-layer cascade encryption system
-//  Copyright (C) 2025 Steve Watts, The Lion's Kingdom IT Solutions, LLC
+//  Copyright (C) 2026 Steve Watts, The Lion's Kingdom IT Solutions, LLC
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU Affero General Public License as published

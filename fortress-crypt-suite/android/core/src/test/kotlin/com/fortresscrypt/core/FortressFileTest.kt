@@ -1,3 +1,24 @@
+//
+//  Fortress Crypt — 6-layer cascade encryption system
+//  Copyright (C) 2026 Steve Watts, The Lion's Kingdom IT Solutions, LLC
+//
+//  This program is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU Affero General Public License as published
+//  by the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//  GNU Affero General Public License for more details.
+//
+//  You should have received a copy of the GNU Affero General Public License
+//  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+//  For commercial licensing without the AGPL's copyleft obligations,
+//  contact the Maintainer (see README).
+//
+
 package com.fortresscrypt.core
 
 import java.io.ByteArrayInputStream
@@ -199,6 +220,24 @@ class FortressFileTest {
         assertEquals("héllo wörld ✓", FortressMessage.decrypt(wrapped, "pw", platform, trapCodes = listOf("k1")))
         assertTrue(runCatching { FortressMessage.decrypt(token, "pw", platform, trapCodes = listOf("k2")) }.exceptionOrNull() is FortressException.TrapTriggered)
         assertTrue(runCatching { FortressMessage.decrypt(token, "bad", platform) }.exceptionOrNull() is FortressException.WrongPassword)
+    }
+
+    @Test fun sealedBytesRoundTripAndRejectTampering() {
+        // Binary payloads, as the app uses for its vault key: every byte value, including 0x00.
+        val secret = ByteArray(64) { it.toByte() } + ByteArray(64) { (255 - it).toByte() }
+        val blob = FortressMessage.sealBytes(secret, "master", level, platform)
+        assertContentEquals(secret, FortressMessage.openBytes(blob, "master", platform))
+        // Same container as a message token: the text form opens with the same password.
+        assertEquals(level, FortressFormat.readHeader(blob.inputStream()).header.level)
+        assertTrue(runCatching { FortressMessage.openBytes(blob, "wrong", platform) }.exceptionOrNull() is FortressException.WrongPassword)
+        // Flip one bit in each region past the KDF fields: header-authenticated area, chunk, footer.
+        for (pos in listOf(FormatConstants.FIXED_PREFIX_SIZE - 1, blob.size / 2, blob.size - 1)) {
+            val bad = blob.copyOf().also { it[pos] = (it[pos].toInt() xor 1).toByte() }
+            val e = runCatching { FortressMessage.openBytes(bad, "master", platform) }.exceptionOrNull()
+            assertTrue(e is FortressException, "bit flip at $pos was not detected: $e")
+        }
+        // Empty payloads are allowed (round trip, not a crash).
+        assertContentEquals(ByteArray(0), FortressMessage.openBytes(FortressMessage.sealBytes(ByteArray(0), "pw", level, platform), "pw", platform))
     }
 
     @Test fun postQuantumHybridFileAndKeyFiles() {

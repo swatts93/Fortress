@@ -1,3 +1,24 @@
+//
+//  Fortress Crypt — 6-layer cascade encryption system
+//  Copyright (C) 2026 Steve Watts, The Lion's Kingdom IT Solutions, LLC
+//
+//  This program is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU Affero General Public License as published
+//  by the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//  GNU Affero General Public License for more details.
+//
+//  You should have received a copy of the GNU Affero General Public License
+//  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+//  For commercial licensing without the AGPL's copyleft obligations,
+//  contact the Maintainer (see README).
+//
+
 package com.fortresscrypt.core
 
 import java.io.ByteArrayInputStream
@@ -21,9 +42,24 @@ object FortressMessage {
         message: String, password: String, level: SecurityLevel, platform: CryptoPlatform,
         trapCodes: List<String> = emptyList(), pqPublicKey: ByteArray? = null,
     ): String {
+        val msg = message.toByteArray(Charsets.UTF_8)
+        try {
+            return PREFIX + Base64.getUrlEncoder().encodeToString(sealBytes(msg, password, level, platform, trapCodes, pqPublicKey))
+        } finally {
+            msg.wipe()
+        }
+    }
+
+    /**
+     * Seal a small binary payload in the message container (header + one chunk + footer),
+     * without the text/base64 wrapping. Used by the app to protect its vault key.
+     */
+    fun sealBytes(
+        msg: ByteArray, password: String, level: SecurityLevel, platform: CryptoPlatform,
+        trapCodes: List<String> = emptyList(), pqPublicKey: ByteArray? = null,
+    ): ByteArray {
         require(password.isNotEmpty()) { "Password required" }
         require(trapCodes.size <= FormatConstants.MAX_TRAPS && trapCodes.all { it.isNotEmpty() }) { "Invalid trap codes" }
-        val msg = message.toByteArray(Charsets.UTF_8)
         require(msg.size <= MAX_MESSAGE_BYTES) { "Message is too long" }
 
         val salt = Primitives.random(KeyDerivation.SALT_SIZE)
@@ -49,9 +85,9 @@ object FortressMessage {
             val ct = Engine.encryptChunk(msg, keys, 0)
             FortressFormat.writeChunk(out, ct)
             out.write(FooterChain(keys.footerAuth).apply { add(ct) }.digest())
-            return PREFIX + Base64.getUrlEncoder().encodeToString(out.toByteArray())
+            return out.toByteArray()
         } finally {
-            keys.wipe(); kemSs?.wipe(); msg.wipe()
+            keys.wipe(); kemSs?.wipe()
         }
     }
 
@@ -75,8 +111,26 @@ object FortressMessage {
         token: String, password: String, platform: CryptoPlatform,
         trapCodes: List<String>? = null, pqSecretKey: ByteArray? = null,
     ): String {
+        val body = openBytes(decodeToken(token), password, platform, trapCodes, pqSecretKey)
+        return try {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(body)).toString()
+        } catch (e: CharacterCodingException) {
+            throw FortressException.InvalidFile("message is not valid UTF-8 text")
+        } finally {
+            body.wipe()
+        }
+    }
+
+    /** Inverse of [sealBytes]. */
+    fun openBytes(
+        blob: ByteArray, password: String, platform: CryptoPlatform,
+        trapCodes: List<String>? = null, pqSecretKey: ByteArray? = null,
+    ): ByteArray {
         require(password.isNotEmpty()) { "Password required" }
-        val input = ByteArrayInputStream(decodeToken(token))
+        val input = ByteArrayInputStream(blob)
         val parsed = FortressFormat.readHeader(input)
         val h = parsed.header
 
@@ -102,18 +156,7 @@ object FortressMessage {
             if (!constantTimeEquals(stored, FooterChain(keys.footerAuth).apply { add(ct) }.digest()))
                 throw FortressException.Tampered("footer chain")
             if (h.originalSize > pt.size) throw FortressException.Tampered("size mismatch")
-            val body = pt.copyOf(h.originalSize.toInt())
-            pt.wipe()
-            return try {
-                Charsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(body)).toString()
-            } catch (e: CharacterCodingException) {
-                throw FortressException.InvalidFile("message is not valid UTF-8 text")
-            } finally {
-                body.wipe()
-            }
+            return pt.copyOf(h.originalSize.toInt()).also { pt.wipe() }
         } finally {
             keys.wipe(); kemSs?.wipe()
         }
