@@ -1,27 +1,46 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Release signing comes only from the environment (CI secrets or a local shell), never from
+// files in the repository. Without these variables, `bundleRelease` produces an unsigned bundle.
+val uploadKeystore: String? = System.getenv("FORTRESS_UPLOAD_KEYSTORE")
+
 android {
-    namespace = "com.fortress.crypt"
-    compileSdk = 35
+    namespace = "com.fortresscrypt.app"
+    // Compose 1.13 requires compiling against API 37.2 (minor SDK release).
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
-        applicationId = "com.fortress.crypt"
+        applicationId = "com.fortresscrypt.app"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 1
-        versionName = "2.0.0"
+        targetSdk = 36
+        // CI passes -Pfortress.versionCode=<run number> so every upload is higher than the last.
+        versionCode = (findProperty("fortress.versionCode") as String?)?.toInt() ?: 1
+        versionName = "2.1.0"
     }
 
-    buildFeatures {
-        compose = true
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("FORTRESS_UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("FORTRESS_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("FORTRESS_UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (uploadKeystore != null) signingConfig = signingConfigs.getByName("upload")
+        }
     }
 
     compileOptions {
@@ -29,37 +48,69 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            // Bouncy Castle ships multi-release/OSGi metadata that Android doesn't use.
+            excludes += setOf(
+                "META-INF/versions/**",
+                "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA",
+                "META-INF/LICENSE*", "META-INF/NOTICE*",
+            )
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "3g"
+                it.jvmArgs("-XX:MaxDirectMemorySize=2g")
+                // Store screenshots are written here when set (see AppFlowTest).
+                System.getenv("FORTRESS_SCREENSHOTS")?.let { dir -> it.systemProperty("fortress.screenshots", dir) }
+            }
+        }
+    }
+
+    // No vendor dependency-info block in the bundle: the app has no network access and
+    // nothing to report, and it keeps the artifact reproducible.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 }
 
 dependencies {
-    // Compose
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation(project(":core"))
+
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.navigation:navigation-compose:2.8.5")
+    debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Bouncy Castle — Camellia, scrypt, SHA3, ChaCha20, ML-KEM
-    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.fragment:fragment-ktx:1.9.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
-    // Argon2
+    // Native libargon2 (reference implementation); 16 KB page-aligned as Play requires.
     implementation("com.lambdapioneer.argon2kt:argon2kt:1.6.0")
 
-    // Biometric
-    implementation("androidx.biometric:biometric:1.1.0")
-
-    // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-
-    // Security (EncryptedSharedPreferences, Keystore)
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-
-    // File provider for sharing
-    implementation("androidx.core:core-ktx:1.15.0")
+    // JVM UI tests: Robolectric renders the real Compose UI (also used for store screenshots).
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

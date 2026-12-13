@@ -73,7 +73,7 @@ See `core-python/README.md` for the full API and CLI reference.
 ## Building the apps
 
 - **iOS**: open `ios/` in Xcode, follow `ios/BUILD_INSTRUCTIONS.md` (requires OpenSSL + libargon2 via SPM/CocoaPods).
-- **Android**: open `android/` in Android Studio and run. All crypto is provided by Bouncy Castle + argon2kt — no native compilation needed.
+- **Android**: open `android/` in Android Studio (JDK 21, Android SDK platform 37.2) and run the `app` configuration, or build from the command line with `./gradlew :app:assembleDebug`. AES-GCM and HMAC come from the platform, Camellia, ChaCha20-Poly1305, SHA-3 and ML-KEM from Bouncy Castle, and Argon2id from argon2kt (prebuilt native library); there is nothing to compile by hand. The app offers only the security levels the phone has memory for. Tests: `./gradlew :core:test :app:testDebugUnitTest` (set `FORTRESS_PYTHON` to run the Python cross-compatibility tests as well). Play Store releases are built and signed by GitHub Actions; see `android/RELEASING.md` and `android/play/LISTING.md`.
 
 ---
 
